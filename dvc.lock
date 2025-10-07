@@ -25,10 +25,10 @@ stages:
       size: 2606
     - path: test.py
       hash: md5
-      md5: db222e69c4baf94de60d18f7a81dc8bf
+      md5: 0700618a4e017570ff70a645ef867915
       size: 570
     outs:
     - path: test_v1.csv
       hash: md5
-      md5: 0eb6c304047bfc63a82aaeae9e1f244b
-      size: 2173
+      md5: ac77c98ab4d3278fbcba9b9cbe0e87eb
+      size: 1091
