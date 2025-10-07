@@ -210,3 +210,4 @@ __marimo__/
 # Tracked by DVC
 /data
 /model.joblib
+/test_v1.csv

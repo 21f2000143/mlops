@@ -6,3 +6,10 @@ stages:
     - train.py
     outs:
     - model.joblib
+  test:
+    cmd: python test.py
+    deps:
+    - data/v1/data.csv
+    - test.py
+    outs:
+    - test_v1.csv
