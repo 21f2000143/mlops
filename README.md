@@ -21,3 +21,8 @@ I tained the model on the train_iris.csv and test on the test_v1.csv, now check
 > `dvc remote add --default myremote gs://21f2000143-mlops-week2-ga-2-dvc-remote/week2`
 - DVC push
 > `dvc push`
+- Git commit
+- Git tag
+Now modified the test data with v2
+- Git commit
+> 
