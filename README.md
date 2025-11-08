@@ -25,4 +25,7 @@ I tained the model on the train_iris.csv and test on the test_v1.csv, now check
 - Git tag
 Now modified the test data with v2
 - Git commit
-> 
+- Git tag
+> `git tag -a "v2.0" -m "model with version2 test data"`
+
+Now you can switch between tags and chekcout dvc to get the appropriate version of data
