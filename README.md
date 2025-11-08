@@ -11,7 +11,10 @@ manage/interact with google cloud services.
 ## Steps
 - Setup the git repository
 > Cloned the repo from the week1 assignment and download the data foler and keep it locally
+I tained the model on the train_iris.csv and test on the test_v1.csv, now check 
 - Configure DVC to use Google Cloud storage bucket as Remote storage
+- DVC init
+> `dvc init`
 > Go to Vertex AI Dashboard, then Workbench and create a jupyterlab notebook Instance.
 - Store Training Data in Google Storage Bucket 
 > The dataset file you can upload manually using console(GUI) `https://console.cloud.google.com/storage/`
