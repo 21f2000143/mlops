@@ -9,9 +9,9 @@ manage/interact with google cloud services.
 
 # Week 1
 ## Steps
-- Activate your GCP Trial
-> Actually, you can activate your free account using your credit card. DO NOT DO FULL BILL ACTIVATION
-- Setup Vertex AI Workbench (Enable appropriate services/api as required)
+- Setup the git repository
+> Cloned the repo from the week1 assignment and download the data foler and keep it locally
+- Configure DVC to use Google Cloud storage bucket as Remote storage
 > Go to Vertex AI Dashboard, then Workbench and create a jupyterlab notebook Instance.
 - Store Training Data in Google Storage Bucket 
 > The dataset file you can upload manually using console(GUI) `https://console.cloud.google.com/storage/`
