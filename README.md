@@ -1,148 +1,102 @@
 # mlops
 This repo is a part of my learning journey of MLOPs from the BS course.
 
+NOTE: Before you start your journey with google cloud services. I would like to let you know that there are basically three ways to
+manage/interact with google cloud services.
+- Using GUI(Direct use of interface)
+- Using Google Cloud SDK (this contains a lot of components example bq, gsutil etc)
+- Using APIs(Programmatic way)
 
-## Setup
-- Clone the repo
-```git clone git@github.com:21f2000143/mlops.git```
-- Setup environment using conda
-```conda env create -f environment.yaml```
-> NOTE: Please delete the last path line in the environment.yaml file as it is specific to my system.
-> 💡 The environment.yaml will install all the dependencies including the `dvc` package.
+# Week 1
+## Steps
+- Activate your GCP Trial
+> Actually, you can activate your free account using your credit card. DO NOT DO FULL BILL ACTIVATION
+- Setup Vertex AI Workbench (Enable appropriate services/api as required)
+> Go to Vertex AI Dashboard, then Workbench and create a jupyterlab notebook Instance.
+- Store Training Data in Google Storage Bucket 
+> The dataset file you can upload manually using console(GUI) `https://console.cloud.google.com/storage/`
+- Fetch the data from Google Storage Bucket and Successfully execute the IRIS Machine Learning Training Pipeline
+> Use the gs URI to access the data file, just the way you access the local csv file. Which you can get using the console, just go to the file in your bucket and click on the three dots you will see the gs URI.
+- Store the Output artifacts(Models, logs, etc) in Google cloud storage bucket with folders organized by their training execution timestamp
+> It is just the scripting, the python code
+```python
+# Generate unique folder for each training run using timestamp
+timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M")
+RUN_DIR = f"{BUCKET_URI}/{timestamp}" # For each run, it will create a unique directory to save model and it's artifects.
+```
+- Create a new script for inference and run the inference on eval set after fetching the models from GCS Output Artifacts Bucket
+> Use the sklearn library for the ml task
+NOTE: Since I don't to save locally so I used stream downloads and uploads which directly read and upload from main memory
 
-All set to go! 🚀
+```python
+def upload_blob_from_stream(bucket_name, file_obj, destination_blob_name):
+    """Uploads bytes from a stream or other file-like object to a blob."""
+    # The ID of your GCS bucket
+    # bucket_name = "your-bucket-name"
 
-## DVC Demonstration
-Before starting with DVC data versioning, We need to know our purpose of using DVC.
+    # The stream or file (file-like object) from which to read
+    # import io
+    # file_obj = io.BytesIO()
+    # file_obj.write(b"This is test data.")
 
-| Command          | Purpose                                                  | When to Use                                                            |
-| ---------------- | -------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `dvc add <file>` | Start tracking a data file or model output directly      | When you just want DVC to version a data file (no pipeline logic)      |
-| `dvc stage add`  | Define a pipeline stage (data → transformation → output) | When you want DVC to know *how* data is produced (for reproducibility) |
+    # The desired name of the uploaded GCS object (blob)
+    # destination_blob_name = "storage-object-name"
 
+    # Construct a client-side representation of the blob.
+    storage_client = storage.Client()
+    bucket = storage_client.bucket(bucket_name)
+    blob = bucket.blob(destination_blob_name)
 
-NOTE: We will be using `dvc stage add` command as we want to track the data and the process of generating the data.
+    # Rewind the stream to the beginning. This step can be omitted if the input
+    # stream will always be at a correct position.
+    file_obj.seek(0)
 
+    # Upload data from the stream to your bucket.
+    blob.upload_from_file(file_obj)
 
-## Setup DVC
-- Initialize DVC in the repo
-```dvc init```
-> This will create a `.dvc` folder in the repo which will contain all the DVC related files.
-- We will just start tracking the data folder as the first option in the table above.
-```dvc add data/```
-> This will create a `data.dvc` file in the repo which will contain the metadata of the data folder.
-NOTE:
-To track the changes with git, run:
+    print(
+        f"Stream data uploaded to {destination_blob_name} in bucket {bucket_name}."
+    )
+    
+import joblib
+import io
 
-        git add data.dvc .gitignore
+destination_blob_name = f'{MODEL_ARTIFACT_DIR}/model.joblib'
 
-To enable auto staging, run:
+# Serialize model to bytes in memory
+model_bytes = io.BytesIO()
+joblib.dump(mod_dt, model_bytes)
 
-        dvc config core.autostage true
+upload_blob_from_stream(BUCKET_NAME, model_bytes, destination_blob_name)
+```
 
-_Since at this point we want to track the data not the process of generating the data. So we will have use `git add` and `git commit` to keep a snapshot of the current state of the data_
-- Run the below commands
-``` git add .dvc data.dvc .dvcignore .gitignore ```
-``` git commit -m "chore: initialize dvc and track data" ```
-> This will commit the changes to the git repo.
+```python
+def upload_blob_from_stream(bucket_name, file_obj, destination_blob_name):
+    """Uploads bytes from a stream or other file-like object to a blob."""
+    # The ID of your GCS bucket
+    # bucket_name = "your-bucket-name"
 
+    # The stream or file (file-like object) from which to read
+    # import io
+    # file_obj = io.BytesIO()
+    # file_obj.write(b"This is test data.")
 
-## Train and Test
-Now we will train the model and test it on the first validation set `v1` which will result into output data file.
+    # The desired name of the uploaded GCS object (blob)
+    # destination_blob_name = "storage-object-name"
 
-- Training the model
-```python train.py```
-> This will train the model and save the model weights in `model.joblib` file.
-- Create training stage in dvc as per second feature in the mentioned table above.
-```dvc stage add -n train -d train.py -d data/raw/iris.csv -o model.joblib python train.py```
-> This will create a `dvc.yaml` file in the repo which will contain the metadata of the training stage.
-- Run git commands to track the changes
-``` git add dvc.yaml gitignore ```
-```git commit -m "Add training stage for iris model"```
-- Testing the model
-```python test.py```
-- Create testing stage in dvc as per second feature in the mentioned table above.
-```dvc stage add -n test -d test.py -d model.joblib -d data/v1/data.csv -o test_v1.csv python test.py```
-> This will add the testing stage to the existing `dvc.yaml` file in the repo which will contain the metadata of the testing stage.
-- Run git commands to track the changes
-``` git add dvc.yaml gitignore ```
-```git commit -m "Add testing stage for iris model"```
-> This will generate the output file `test_v1.csv` which will contain the inference results on the validation set `v1`.
+    # Construct a client-side representation of the blob.
+    storage_client = storage.Client()
+    bucket = storage_client.bucket(bucket_name)
+    blob = bucket.blob(destination_blob_name)
 
-## Record the exact state of every stage
-Now we will record the exact state of every stage in the pipeline using `dvc repro` command. This will create a `dvc.lock` file which will contain the exact state of every stage in the pipeline.
-- Before that check the `dvc status` to see if everything is up to date.
-```dvc status```
-- Run the command
-```dvc repro```
-- Run git commands to track the changes
-``` git add dvc.lock ```
-```git commit -m "Record the exact state of every stage"```
-- Now again run the command dvc status to see if everything is up to date.
-```dvc status```
+    # Rewind the stream to the beginning. This step can be omitted if the input
+    # stream will always be at a correct position.
+    file_obj.seek(0)
 
-## Modify Data
-Now in the test code we will change the validation set from `v1` to `v2` and run the test stage again.
-NOTE: The output file name is still `test_v1.csv` as we are testing on the validation set `v2` but the output file name is not changed to keep the things simple. This will show you data versioning as change in the file
+    # Upload data from the stream to your bucket.
+    blob.upload_from_file(file_obj)
 
-- Run the test code again
-```python test.py```
-
-- Now since I have manually/intentionally changed the same `test_v1.csv` file so that we can see the difference in the output file.
-
-- Check the status of the dvc stages
-```dvc status```
-> You will see that the test stage is out of date as we have changed the input data
-- We will commit the changes just to update the result of the existing test stage.
-```dvc commit test```
-NOTE: It will prompt "dependencies ['test.py'] and outputs ['test_v1.csv'] of stage: 'test' changed. Are you sure you want to commit it? [y/n]". Type `y` and hit enter. As we have copy of the previous lock file. 
-- Run git commands to track the changes
-``` git add dvc.lock```
-```git commit -m "Updated test_v1.csv after rerunning test.py manually"```
-
-
-Now you have data version and process generated data version.
-
-## View the history of data and model
-NOTE: The current version of `test_v1.csv` file 50 rows of data.
-- Switch to previous git version using the commit hash so that we get the corresponding dvc.lock file
-```git checkout 3137f25b23aa0a6e58439e9d41189c84b5b5ece7```
-- Run the command to get the previous version of the data and model
-```dvc checkout```
-> You will see that the `test_v1.csv` file is changed to the previous version with 102 rows.
-- You can switch back to the latest version using
-```git checkout main```
-```dvc checkout```
-> You will see that the `test_v1.csv` file is changed to the latest version with 50 rows.
-
-- Check the status of the dvc stages
-```dvc status```
-> You will see that everything is up to date.
-
-## Add Remote Storage
-You will GCS bucket as remote storage to store the data and model files.
-> NOTE: For simplicity, I have kept the gcs bucket public. Now it won't ask for authentication. But in real scenario, you need to authenticate using `gcloud auth login` command.
-- Add remote storage
-```dvc remote add -d mygcsremote gs://21f2000143-mlops-week2-ga-2-dvc-remote/week2```
-
-> You will see 
-"""[core]
-    remote = mygcsremote
-['remote "mygcsremote"']
-    url = gs://21f2000143-mlops-week2-ga-2-dvc-remote/week2
-"""
-in the `.dvc/config` file.
-- Check the remote storage
-```dvc remote list```
-
-> NOTE: This requires dvc[gs] to be installed.
-```pip install dvc[gs]```
-- Push the data and model files to remote storage
-```dvc push```
-
-> 🥳 Boom! Your data and model files are now safely stored in the GCS bucket.
-
-> NOTE: You can check if your remote and cache are in sync using
-```dvc status -c```
-> You will see "Cache and remote 'mygcsremote' are in sync." message.
-
+    print(
+        f"Stream data uploaded to {destination_blob_name} in bucket {bucket_name}."
+    )
+```
